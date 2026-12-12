@@ -96,11 +96,11 @@ select:focus, input:focus { outline: 2px solid var(--accent); outline-offset: 1p
 .also li i { width: 8px; height: 8px; border-radius: 50%; background: var(--kind); display: inline-block; }
 
 .heat { overflow-x: auto; margin-top: 8px; }
-.heat table { border-collapse: separate; border-spacing: 2px; font-size: .72rem; width: auto; }
-.heat th { font-weight: 500; color: var(--muted); white-space: nowrap; padding: 0 6px 0 0; text-align: right; }
-.heat td { width: 18px; height: 16px; padding: 0; border-radius: 3px; }
-.heat td.pick { outline: 2px solid #fff; outline-offset: -1px; }
-.heat thead th { writing-mode: vertical-rl; transform: rotate(180deg); text-align: left; height: 46px; padding: 0; }
+.xp-panel .heat table { border-collapse: separate; border-spacing: 3px; font-size: .74rem; width: auto; }
+.xp-panel .heat th { font-weight: 500; color: var(--muted); white-space: nowrap; padding: 0 8px 0 0; text-align: right; font-size: .74rem; }
+.xp-panel .heat td { width: 30px; min-width: 30px; height: 20px; padding: 0; border-radius: 4px; }
+.xp-panel .heat td.pick { outline: 2px solid #fff; outline-offset: -1px; }
+.xp-panel .heat thead th { writing-mode: vertical-rl; transform: rotate(180deg); text-align: left; height: 46px; padding: 0; }
 .compare { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 8px 0 12px; }
 .compare div { border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; }
 .compare b { display: block; font-size: 1.2rem; font-variant-numeric: tabular-nums; }
