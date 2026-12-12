@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Clear Skies: what to look at tonight</title>
+  <meta name="description" content="Tell it where you are and what you're looking with. It works out what's up tonight and the best order to see it, minute by minute." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔭</text></svg>" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="hero">
+    <h1>Clear Skies</h1>
+    <p class="lede">What's worth looking at tonight, and in what order. It scores every planet and showpiece for every 15 minutes of your night, then solves for the plan that sees the most at its best.</p>
+  </header>
+
+  <main>
+    <section class="controls" aria-label="Your night">
+      <div class="field">
+        <span class="label">Where</span>
+        <div class="row">
+          <button id="locate" type="button" class="primary">Use my location</button>
+          <select id="city" aria-label="Or pick a city"></select>
+        </div>
+        <span id="where" class="sub"></span>
+      </div>
+      <div class="field">
+        <span class="label">Looking with</span>
+        <div class="seg" role="radiogroup" aria-label="Equipment">
+          <label><input type="radio" name="equip" value="eyes" /> Just my eyes</label>
+          <label><input type="radio" name="equip" value="binoculars" checked /> Binoculars</label>
+          <label><input type="radio" name="equip" value="telescope" /> Small telescope</label>
+        </div>
+      </div>
+      <div class="field inline">
+        <label><span class="label">Night of</span> <input id="date" type="date" /></label>
+        <label><span class="label">For</span>
+          <select id="hours">
+            <option value="1">1 hour</option>
+            <option value="2" selected>2 hours</option>
+            <option value="3">3 hours</option>
+            <option value="24">all night</option>
+          </select>
+        </label>
+        <label><span class="label">Starting</span>
+          <select id="start">
+            <option value="dusk">when it's dark</option>
+            <option value="21">9 PM</option>
+            <option value="22">10 PM</option>
+            <option value="23">11 PM</option>
+          </select>
+        </label>
+      </div>
+    </section>
+
+    <section id="verdict" class="verdict" aria-live="polite"></section>
+    <section id="plan" class="plan" aria-live="polite"></section>
+    <section id="also" class="also"></section>
+
+    <section class="how">
+      <h2>How it works</h2>
+      <ol>
+        <li><strong>Where everything is.</strong> <a href="https://github.com/cosinekitty/astronomy">Astronomy Engine</a> computes the Sun, Moon and planets for your spot, and the altitude of 41 deep-sky showpieces, every 15 minutes.</li>
+        <li><strong>How good each view is.</strong> Each target gets a 0–1 score per slot from its height above the horizon, how dark the sky is, and how close and bright the Moon is. Galaxies suffer from moonlight; double stars and planets barely notice.</li>
+        <li><strong>The best order.</strong> Picking one target per slot to maximise the total is an assignment problem, solved exactly with the Hungarian algorithm. It catches things before they set instead of always grabbing the best thing right now.</li>
+        <li><strong>Clouds.</strong> The cloud forecast comes from <a href="https://open-meteo.com/">Open-Meteo</a>.</li>
+      </ol>
+      <p class="sub">Over 468 test nights in three cities, the optimal plan scores 12% higher than "best thing right now" and 30% higher than working down a best-of list. <a href="https://github.com/a-gantzia/clear-skies">Code on GitHub</a>.</p>
+    </section>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+{
+  "nights": 468,
+  "optimal_vs_greedy_pct": 11.7,
+  "optimal_vs_by_interest_pct": 29.6,
+  "nights_where_optimal_beats_greedy_pct": 100,
+  "per_city": {
+    "New York": {
+      "vs_greedy_pct": 10.3,
+      "vs_by_interest_pct": 35.7
+    },
+    "London": {
+      "vs_greedy_pct": 9.5,
+      "vs_by_interest_pct": 30.3
+    },
+    "Sydney": {
+      "vs_greedy_pct": 16.1,
+      "vs_by_interest_pct": 22.6
+    }
+  }
+}
