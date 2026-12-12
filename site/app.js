@@ -1,12 +1,18 @@
 import { planNight, compass } from "./planner.js";
 
 const CITIES = [
-  ["New York", 40.71, -74.01], ["Boston", 42.36, -71.06], ["Chicago", 41.88, -87.63], ["Austin", 30.27, -97.74],
-  ["Denver", 39.74, -104.99], ["Los Angeles", 34.05, -118.24], ["San Francisco", 37.77, -122.42], ["Seattle", 47.61, -122.33],
-  ["Miami", 25.76, -80.19], ["Toronto", 43.65, -79.38], ["Mexico City", 19.43, -99.13], ["São Paulo", -23.55, -46.63],
-  ["Atacama Desert", -22.91, -68.2], ["London", 51.51, -0.13], ["Paris", 48.86, 2.35], ["Madrid", 40.42, -3.7],
-  ["Berlin", 52.52, 13.4], ["Athens", 37.98, 23.73], ["Cairo", 30.04, 31.24], ["Mumbai", 19.08, 72.88],
-  ["Tokyo", 35.68, 139.69], ["Sydney", -33.87, 151.21], ["Cape Town", -33.92, 18.42],
+  ["New York", 40.71, -74.01, "America/New_York"], ["Boston", 42.36, -71.06, "America/New_York"],
+  ["Chicago", 41.88, -87.63, "America/Chicago"], ["Austin", 30.27, -97.74, "America/Chicago"],
+  ["Denver", 39.74, -104.99, "America/Denver"], ["Los Angeles", 34.05, -118.24, "America/Los_Angeles"],
+  ["San Francisco", 37.77, -122.42, "America/Los_Angeles"], ["Seattle", 47.61, -122.33, "America/Los_Angeles"],
+  ["Miami", 25.76, -80.19, "America/New_York"], ["Toronto", 43.65, -79.38, "America/Toronto"],
+  ["Mexico City", 19.43, -99.13, "America/Mexico_City"], ["São Paulo", -23.55, -46.63, "America/Sao_Paulo"],
+  ["Atacama Desert", -22.91, -68.2, "America/Santiago"], ["London", 51.51, -0.13, "Europe/London"],
+  ["Paris", 48.86, 2.35, "Europe/Paris"], ["Madrid", 40.42, -3.7, "Europe/Madrid"],
+  ["Berlin", 52.52, 13.4, "Europe/Berlin"], ["Athens", 37.98, 23.73, "Europe/Athens"],
+  ["Cairo", 30.04, 31.24, "Africa/Cairo"], ["Mumbai", 19.08, 72.88, "Asia/Kolkata"],
+  ["Tokyo", 35.68, 139.69, "Asia/Tokyo"], ["Sydney", -33.87, 151.21, "Australia/Sydney"],
+  ["Cape Town", -33.92, 18.42, "Africa/Johannesburg"],
 ];
 const KIND = { galaxy: "Galaxy", nebula: "Nebula", globular: "Globular cluster", cluster: "Star cluster", double: "Double star", planet: "Planet", moon: "Moon" };
 const STORE = "clearskies.v1";
@@ -17,8 +23,26 @@ const saved = JSON.parse(localStorage.getItem(STORE) ?? "null");
 const params = new URLSearchParams(location.search);
 
 let loc = params.has("lat")
-  ? { name: params.get("name") ?? "Shared spot", lat: +params.get("lat"), lon: +params.get("lon") }
-  : saved?.loc ?? { name: "New York", lat: 40.71, lon: -74.01 };
+  ? { name: params.get("name") ?? "Shared spot", lat: +params.get("lat"), lon: +params.get("lon"), tz: params.get("tz") ?? undefined }
+  : saved?.loc ?? { name: "New York", lat: 40.71, lon: -74.01, tz: "America/New_York" };
+
+// The place's own time zone. Cities carry theirs; "my location" is wherever
+// this device is; otherwise fall back to a whole-hour zone from longitude.
+function zoneOf(l) {
+  if (l.tz) return { tz: l.tz, approx: false };
+  const n = Math.round(l.lon / 15);
+  return { tz: n === 0 ? "Etc/GMT" : `Etc/GMT${n < 0 ? "+" : "-"}${Math.abs(n)}`, approx: true };
+}
+
+// Milliseconds the zone is ahead of UTC at a given instant.
+function zoneOffsetMs(tz, at) {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-US", {
+    timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit",
+  }).formatToParts(at).map((p) => [p.type, p.value]));
+  const wall = Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour, +parts.minute, +parts.second);
+  return wall - Math.floor(at.getTime() / 1000) * 1000;
+}
 
 // ---------- controls ----------
 const city = $("city");
@@ -26,13 +50,16 @@ city.append(new Option("Or pick a city…", ""));
 for (const [name] of CITIES) city.append(new Option(name, name));
 city.addEventListener("change", () => {
   const c = CITIES.find(([n]) => n === city.value);
-  if (c) setLoc({ name: c[0], lat: c[1], lon: c[2] });
+  if (c) setLoc({ name: c[0], lat: c[1], lon: c[2], tz: c[3] });
 });
 $("locate").addEventListener("click", () => {
   if (!navigator.geolocation) return ($("where").textContent = "This browser can't share its location. Pick a city instead.");
   $("where").textContent = "Finding you…";
   navigator.geolocation.getCurrentPosition(
-    (p) => setLoc({ name: "Your location", lat: +p.coords.latitude.toFixed(2), lon: +p.coords.longitude.toFixed(2) }),
+    (p) => setLoc({
+      name: "Your location", lat: +p.coords.latitude.toFixed(2), lon: +p.coords.longitude.toFixed(2),
+      tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    }),
     () => ($("where").textContent = "Couldn't get your location. Pick a city instead."),
     { timeout: 10000, maximumAge: 3600e3 },
   );
@@ -80,23 +107,21 @@ async function render() {
   const equip = document.querySelector("input[name=equip]:checked").value;
   const hours = +$("hours").value;
   localStorage.setItem(STORE, JSON.stringify({ loc, equip }));
-  history.replaceState(null, "", `?${new URLSearchParams({ name: loc.name, lat: loc.lat, lon: loc.lon, equip })}`);
+  const share = { name: loc.name, lat: loc.lat, lon: loc.lon, equip };
+  if (loc.tz) share.tz = loc.tz;
+  history.replaceState(null, "", `?${new URLSearchParams(share)}`);
   $("where").textContent = `${loc.name} (${loc.lat.toFixed(2)}°, ${loc.lon.toFixed(2)}°)`;
-  $("verdict").innerHTML = `<p class="sub">Working out your night…</p>`;
 
-  const w = await weather(loc.lat, loc.lon);
-  if (id !== renderId) return;
-  const tz = w?.timezone;
-  const offsetMs = w ? w.utc_offset_seconds * 1000 : -new Date().getTimezoneOffset() * 60e3;
+  const { tz, approx } = zoneOf(loc);
   const [y, m, d] = $("date").value.split("-").map(Number);
   const date = new Date(Date.UTC(y, m - 1, d, 12));
   const startSel = $("start").value;
   // "9 PM" at the place itself, whatever time zone this device is in.
-  const start = startSel === "dusk" ? null : new Date(Date.UTC(y, m - 1, d, +startSel) - offsetMs);
+  const guess = new Date(Date.UTC(y, m - 1, d, +startSel || 0));
+  const start = startSel === "dusk" ? null : new Date(guess.getTime() - zoneOffsetMs(tz, guess));
 
   const r = planNight({ catalog, lat: loc.lat, lon: loc.lon, date, equip, start, hours });
-  const fmt = (t) => t ? t.toLocaleTimeString([], { hour: "numeric", minute: "2-digit", ...(tz ? { timeZone: tz } : {}) }) : "–";
-
+  const fmt = (t) => t ? t.toLocaleTimeString([], { hour: "numeric", minute: "2-digit", timeZone: tz }) : "–";
   if (!r.dark) {
     $("verdict").innerHTML = `<p class="headline">It doesn't get properly dark here on this date.</p><p class="sub">Near the poles in summer the Sun never sinks 12° below the horizon. Try another date or place.</p>`;
     $("plan").replaceChildren();
@@ -105,19 +130,31 @@ async function render() {
   }
   const first = r.plan[0]?.start, last = r.plan.at(-1);
   const end = last ? new Date(last.start.getTime() + 15 * 60e3) : r.night.dawn;
-  const clouds = cloudsBetween(w, first ?? r.night.dusk, end);
   const moonPct = Math.round(r.moon.illum * 100);
   const seen = r.plan.filter((p) => p.target).length;
-  const headline = clouds === null ? `${seen} things to see, if the sky is clear.`
-    : clouds <= 30 ? `Looks clear: ${seen} things lined up for you.`
-    : clouds <= 70 ? `Partly cloudy (${clouds}%). Worth a look between the clouds.`
-    : `Mostly cloudy (${clouds}%). Probably one for another night.`;
   $("verdict").innerHTML = `<p class="headline"></p><div class="facts">
       <div class="fact"><span class="sub">Dark enough</span><b>${fmt(r.night.dusk)} – ${fmt(r.night.dawn)}</b></div>
       <div class="fact ${moonPct > 60 ? "bad" : moonPct < 25 ? "good" : ""}"><span class="sub">Moon</span><b>${r.moon.phaseName}, ${moonPct}% lit</b></div>
-      <div class="fact ${clouds === null ? "" : clouds <= 30 ? "good" : clouds > 70 ? "bad" : ""}"><span class="sub">Clouds</span><b>${clouds === null ? "No forecast for this date" : `${clouds}%`}</b></div>
+      <div class="fact" id="cloudFact"><span class="sub">Clouds</span><b>Checking the forecast…</b></div>
     </div>`;
-  $("verdict").querySelector(".headline").textContent = headline;
+  const headlineEl = $("verdict").querySelector(".headline");
+  headlineEl.textContent = `${seen} things to see, if the sky is clear.`;
+
+  // The forecast fills in when it arrives; the plan never waits for it.
+  weather(loc.lat, loc.lon).then((w) => {
+    if (id !== renderId) return;
+    const clouds = cloudsBetween(w, first ?? r.night.dusk, end);
+    const fact = $("cloudFact");
+    if (clouds === null) {
+      fact.querySelector("b").textContent = w ? "No forecast for this date" : "Forecast unavailable";
+      return;
+    }
+    fact.classList.add(clouds <= 30 ? "good" : clouds > 70 ? "bad" : "mid");
+    fact.querySelector("b").textContent = `${clouds}%`;
+    headlineEl.textContent = clouds <= 30 ? `Looks clear: ${seen} things lined up for you.`
+      : clouds <= 70 ? `Partly cloudy (${clouds}%). Worth a look between the clouds.`
+      : `Mostly cloudy (${clouds}%). Probably one for another night.`;
+  });
 
   const list = document.createElement("ol");
   for (const p of r.plan) {
@@ -141,7 +178,7 @@ async function render() {
   const note = document.createElement("p");
   note.className = "sub";
   const lift = r.scores.greedy > 0 ? Math.round((100 * (r.scores.optimal - r.scores.greedy)) / r.scores.greedy) : 0;
-  note.textContent = `Times are local to ${loc.name}. ${lift > 0 ? `This order scores ${lift}% higher than always grabbing the best thing up right now.` : ""}`;
+  note.textContent = `Times are ${approx ? "approximate local time" : "local time"} in ${loc.name}. ${lift > 0 ? `This order scores ${lift}% higher than always grabbing the best thing up right now.` : ""}`;
   $("plan").replaceChildren(h, note, list);
 
   if (r.alsoUp.length) {
