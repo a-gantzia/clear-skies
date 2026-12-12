@@ -111,6 +111,7 @@ export function quality(target, sky, observer) {
     moon = 1 - k * 0.8 * sky.moon.illum * (0.35 + 0.65 * near);
   }
   out.score = target.interest * altScore * dark * moon;
+  out.parts = { interest: target.interest, altitude: altScore, darkness: dark, moon };
   return out;
 }
 
@@ -220,6 +221,11 @@ export function planNight({ catalog, lat, lon, date, equip = "binoculars", start
     .sort((a, b) => b.best - a.best);
   return {
     observer, night, dark: true, moon: moonInfo(observer, from), plan, alsoUp,
-    scores: { optimal: totalScore(matrix, assign), greedy: totalScore(matrix, planGreedy(matrix)) },
+    scores: {
+      optimal: totalScore(matrix, assign),
+      greedy: totalScore(matrix, planGreedy(matrix)),
+      byInterest: totalScore(matrix, planByInterest(matrix, targets)),
+    },
+    matrix, targets, assign,
   };
 }

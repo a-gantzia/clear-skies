@@ -5,13 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Clear Skies: what to look at tonight</title>
   <meta name="description" content="Tell it where you are and what you're looking with. It works out what's up tonight and the best order to see it, minute by minute." />
+  <meta name="theme-color" content="#0b1022" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔭</text></svg>" />
   <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="explain.css" />
 </head>
 <body>
+  <div class="stars" aria-hidden="true"><div class="layer s1"></div><div class="layer s2"></div><div class="layer s3"></div></div>
   <header class="hero">
-    <h1>Clear Skies</h1>
-    <p class="lede">What's worth looking at tonight, and in what order. It scores every planet and showpiece for every 15 minutes of your night, then solves for the plan that sees the most at its best.</p>
+    <p class="eyebrow">Clear Skies</p>
+    <h1>What's up tonight?</h1>
+    <p class="lede">Tell me where you are and what you're looking with. I'll line up the best things to see, in the best order, minute by minute.</p>
   </header>
 
   <main>
@@ -19,21 +23,24 @@
       <div class="field">
         <span class="label">Where</span>
         <div class="row">
-          <button id="locate" type="button" class="primary">Use my location</button>
+          <button id="locate" type="button" class="loc-btn">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+            Use my location
+          </button>
           <select id="city" aria-label="Or pick a city"></select>
         </div>
-        <span id="where" class="sub"></span>
+        <span id="where" class="where"></span>
       </div>
       <div class="field">
         <span class="label">Looking with</span>
         <div class="seg" role="radiogroup" aria-label="Equipment">
-          <label><input type="radio" name="equip" value="eyes" /> Just my eyes</label>
-          <label><input type="radio" name="equip" value="binoculars" checked /> Binoculars</label>
-          <label><input type="radio" name="equip" value="telescope" /> Small telescope</label>
+          <label><input type="radio" name="equip" value="eyes" /><span><b>👁</b>Just my eyes</span></label>
+          <label><input type="radio" name="equip" value="binoculars" checked /><span><b>🔍</b>Binoculars</span></label>
+          <label><input type="radio" name="equip" value="telescope" /><span><b>🔭</b>Small telescope</span></label>
         </div>
       </div>
       <div class="field inline">
-        <label><span class="label">Night of</span> <input id="date" type="date" /></label>
+        <label><span class="label">Night of</span><input id="date" type="date" /></label>
         <label><span class="label">For</span>
           <select id="hours">
             <option value="1">1 hour</option>
@@ -55,19 +62,24 @@
 
     <section id="verdict" class="verdict" aria-live="polite"></section>
     <section id="plan" class="plan" aria-live="polite"></section>
+    <section id="xpPlan" class="xp-only xp-panel"></section>
     <section id="also" class="also"></section>
 
-    <section class="how">
-      <h2>How it works</h2>
+    <section class="xp-only xp-panel how">
+      <h3>Under the hood</h3>
       <ol>
-        <li><strong>Where everything is.</strong> <a href="https://github.com/cosinekitty/astronomy">Astronomy Engine</a> computes the Sun, Moon and planets for your spot, and the altitude of 41 deep-sky showpieces, every 15 minutes.</li>
-        <li><strong>How good each view is.</strong> Each target gets a 0–1 score per slot from its height above the horizon, how dark the sky is, and how close and bright the Moon is. Galaxies suffer from moonlight; double stars and planets barely notice.</li>
-        <li><strong>The best order.</strong> Picking one target per slot to maximise the total is an assignment problem, solved exactly with the Hungarian algorithm. It catches things before they set instead of always grabbing the best thing right now.</li>
-        <li><strong>Clouds.</strong> The cloud forecast comes from <a href="https://open-meteo.com/">Open-Meteo</a>.</li>
+        <li><strong>Ephemeris.</strong> <a href="https://github.com/cosinekitty/astronomy">Astronomy Engine</a> (MIT) computes the Sun, Moon and planets for your spot, and the altitude and direction of 41 deep-sky showpieces, at the middle of every 15-minute slot.</li>
+        <li><strong>A score for every view.</strong> score = interest × altitude × darkness × moonlight. Altitude uses √ of the normalised sine of height above 15°. Darkness and moonlight are weighted by how sensitive each kind of object is: galaxies suffer, double stars and planets barely notice. Interest rises for objects that are bright for your equipment.</li>
+        <li><strong>Exact scheduling.</strong> Choosing one target per slot (each seen once) to maximise the total is a linear assignment problem. The Hungarian algorithm (Kuhn–Munkres, O(n³)) solves it exactly, with zero-score "free look" columns so a slot can stay empty.</li>
+        <li><strong>Clouds.</strong> The hourly cloud forecast comes from <a href="https://open-meteo.com/">Open-Meteo</a> and never holds up the plan.</li>
       </ol>
-      <p class="sub">Over 468 test nights in three cities, the optimal plan scores 12% higher than "best thing right now" and 30% higher than working down a best-of list. <a href="https://github.com/a-gantzia/clear-skies">Code on GitHub</a>.</p>
+      <p>Over 468 test nights in New York, London and Sydney, the optimal plan scores 12% higher than "best thing right now" and 30% higher than working down a best-of list. <a href="https://github.com/a-gantzia/clear-skies">Code, tests and benchmark on GitHub</a>.</p>
     </section>
   </main>
+
+  <footer>
+    <p>Made by <a href="https://a-gantzia.github.io/">Angel Gantzia</a>. Positions by Astronomy Engine, weather by Open-Meteo.</p>
+  </footer>
   <script type="module" src="app.js"></script>
 </body>
 </html>

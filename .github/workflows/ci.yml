@@ -31,7 +31,7 @@ jobs:
           node -e "const r=require('./bench/results.json'); if (r.nights_where_optimal_beats_greedy_pct < 100 || r.optimal_vs_greedy_pct <= 0) process.exit(1)"
       - name: Page references only files that ship
         run: |
-          for f in style.css app.js planner.js targets.json vendor/astronomy.js; do
+          for f in style.css app.js planner.js targets.json vendor/astronomy.js explain.js explain.css; do
             test -f "site/$f" || { echo "missing site/$f"; exit 1; }
           done
 
