@@ -50,7 +50,8 @@ The optimal plan beat greedy on all 468 nights. The gain is biggest in Sydney (+
 
 ```bash
 python -m http.server -d site 8000     # then open http://localhost:8000
-node --test tests/*.test.mjs           # 9 tests, including Hungarian vs brute force
+npm ci && npm run lint                 # ESLint
+npm test                               # 9 tests, including Hungarian vs brute force
 node bench/benchmark.mjs               # writes bench/results.json
 ```
 
