@@ -160,7 +160,6 @@ function timelineEl(r, fmt, end) {
   return wrap;
 }
 
-const pct = (x) => `${Math.round(x * 100)}%`;
 function stopExplain(p) {
   const q = p.parts;
   if (!q) return "";
